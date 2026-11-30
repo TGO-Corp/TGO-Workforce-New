@@ -17,6 +17,7 @@ import { HardRefreshButton } from "@/components/hard-refresh-button";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { NotificationBell } from "@/components/notification-bell";
 import { WorkforceClock } from "@/components/workforce-clock";
+import { TimezoneSwitchOverlay } from "@/components/timezone-switch-overlay";
 import { SandboxBanner } from "@/components/sandbox-banner";
 import { Button } from "@/components/ui/button";
 import {
@@ -155,6 +156,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     <IntroGate enabled={account.show_intro ?? true}>
       <SidebarProvider>
         <RoleSwitchOverlay />
+        <TimezoneSwitchOverlay />
         <div className="flex min-h-screen w-full bg-background">
           <AppSidebar />
           <div className="flex min-w-0 flex-1 flex-col">
