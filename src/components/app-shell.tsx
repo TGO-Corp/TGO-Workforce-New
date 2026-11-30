@@ -16,6 +16,7 @@ import { Badge } from "@/components/ui/badge";
 import { HardRefreshButton } from "@/components/hard-refresh-button";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { NotificationBell } from "@/components/notification-bell";
+import { WorkforceClock } from "@/components/workforce-clock";
 import { SandboxBanner } from "@/components/sandbox-banner";
 import { Button } from "@/components/ui/button";
 import {
@@ -162,7 +163,8 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Separator orientation="vertical" className="mr-1 hidden h-5 sm:block" />
               <HeaderSearch />
 
-              <div className="ml-auto flex items-center gap-1">
+              <div className="ml-auto flex items-center gap-2">
+                <WorkforceClock />
                 <div className="hidden sm:block">
                   <HardRefreshButton />
                 </div>
