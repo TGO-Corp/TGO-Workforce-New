@@ -9,6 +9,7 @@ import { Link } from "@tanstack/react-router";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Award as AwardIcon, Cake, Trophy, UserPlus, ArrowUpRight } from "lucide-react";
 
+import { AwardPhoto } from "@/components/award-photo";
 import { EmployeeNameLink } from "@/components/employee-name-link";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -76,7 +77,7 @@ function MilestoneHeader({
           }
           className="flex min-w-7 shrink-0 items-center justify-center rounded-md border border-border/70 bg-muted/60 px-2 py-0.5 text-xs font-medium tabular-nums text-muted-foreground"
         >
-          {loading || unavailable ? "—" : count.toLocaleString()}
+          {loading || unavailable ? "â€”" : count.toLocaleString()}
         </span>
       </div>
     </CardHeader>
@@ -147,7 +148,7 @@ export function MilestoneCards({
     "xl:grid-cols-1",
     "xl:grid-cols-2",
     "xl:grid-cols-3",
-    "xl:grid-cols-4",
+    "xl:grid-cols-[1fr_1fr_1fr_1.45fr]",
   ][visibleCount];
 
   const anniversaryRows = recentAnniversaries(employees, isUpcomingMilestoneWindow);
@@ -332,7 +333,7 @@ export function MilestoneCards({
                             <EmployeeNameLink employee={e} />
                           </p>
                           <p className="text-xs text-muted-foreground">
-                            {[e.department, e.office].filter(Boolean).join(" · ")}
+                            {[e.department, e.office].filter(Boolean).join(" Â· ")}
                           </p>
                         </TableCell>
                         <TableCell className="text-muted-foreground">
@@ -470,71 +471,33 @@ export function MilestoneCards({
                   No awards given in the last {RECENT_MILESTONE_DAYS} days.
                 </p>
               ) : (
-                <Table
-                  containerClassName="overflow-visible"
-                  className="table-fixed text-[13px] [&_td]:break-words [&_td]:px-2 2xl:[&_td]:px-3"
-                >
-                  <TableHeader className="sticky top-0 z-10 bg-muted [&_th]:h-9 [&_th]:px-2 2xl:[&_th]:px-3 [&_th]:text-xs [&_th]:text-muted-foreground">
-                    <TableRow>
-                      <TableHead className="w-[37%]">Employee</TableHead>
-                      <TableHead>Award</TableHead>
-                      <TableHead className="w-[28%] text-right">Date</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {awardRows.map((a) => (
-                      <TableRow
-                        key={a.id}
-                        className={
-                          a.daysAgo <= SOON_THRESHOLD_DAYS ? "bg-primary/[0.035]" : undefined
-                        }
-                      >
-                        <TableCell>
-                          <p className="font-medium">
-                            {(() => {
-                              const employee = employees.find((e) => e.id === a.employeeId);
-                              return employee ? (
-                                <EmployeeNameLink employee={employee} />
-                              ) : (
-                                a.employeeName
-                              );
-                            })()}
+                <ul className="divide-y">
+                  {awardRows.map((award) => {
+                    const employee = employees.find((e) => e.id === award.employeeId);
+                    return (
+                      <li key={award.id} className="flex min-w-0 items-start gap-3 p-3">
+                        <AwardPhoto award={award} className="h-20 w-24 sm:w-28" />
+                        <div className="min-w-0 flex-1 space-y-1 break-words">
+                          <p className="text-sm font-medium">
+                            {employee ? (
+                              <EmployeeNameLink employee={employee} />
+                            ) : (
+                              award.employeeName
+                            )}
                           </p>
-                          <p className="text-xs text-muted-foreground">{a.employeeOffice}</p>
-                        </TableCell>
-                        <TableCell className="text-muted-foreground">
-                          {a.description ? (
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <button
-                                  type="button"
-                                  className="text-left text-foreground underline decoration-border underline-offset-4 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                                >
-                                  {a.title}
-                                </button>
-                              </TooltipTrigger>
-                              <TooltipContent className="max-w-64">{a.description}</TooltipContent>
-                            </Tooltip>
-                          ) : (
-                            a.title
-                          )}
-                        </TableCell>
-                        <TableCell className="text-right text-muted-foreground">
-                          <time
-                            dateTime={a.awardedDate}
-                            title={formatDate(a.awardedDate)}
-                            className="whitespace-nowrap text-foreground"
-                          >
-                            {compactDate(a.awardedDate)}
-                          </time>
-                          <span className="mt-0.5 block text-[11px] leading-relaxed text-muted-foreground">
-                            ({a.daysAgo === 0 ? "today" : `${a.daysAgo}d ago`})
-                          </span>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+                          <p className="text-xs leading-relaxed">{award.title}</p>
+                          <p className="text-xs text-muted-foreground">{award.employeeOffice}</p>
+                          <p className="text-xs text-muted-foreground">
+                            <time dateTime={award.awardedDate}>
+                              {compactDate(award.awardedDate)}
+                            </time>{" "}
+                            · {award.daysAgo === 0 ? "Today" : `${award.daysAgo}d ago`}
+                          </p>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
               )}
             </CardContent>
             <MilestoneFooter to="/awards">View awards</MilestoneFooter>

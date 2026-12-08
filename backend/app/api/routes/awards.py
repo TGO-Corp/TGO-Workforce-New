@@ -1,7 +1,9 @@
 import uuid
+import base64
+from datetime import datetime, timezone
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -71,6 +73,8 @@ async def create_award(payload: AwardCreate, db: DbSession, account: ManagerAcco
         employee_office=employee.office,
         title=title,
         description=payload.description,
+        photo_data=payload.photo_data,
+        photo_updated_at=datetime.now(timezone.utc) if payload.photo_data else None,
         awarded_date=payload.awarded_date,
         awarded_by_id=account.id,
         awarded_by_label=_actor_label(account),
@@ -98,6 +102,8 @@ async def update_award(award_id: uuid.UUID, payload: AwardUpdate, db: DbSession,
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Award not found")
 
     changes = payload.model_dump(exclude_unset=True)
+    if "photo_data" in changes:
+        changes["photo_updated_at"] = datetime.now(timezone.utc) if changes["photo_data"] else None
     if "title" in changes:
         changes["title"] = changes["title"].strip()
         if not changes["title"]:
@@ -119,6 +125,21 @@ async def update_award(award_id: uuid.UUID, payload: AwardUpdate, db: DbSession,
     await db.commit()
     await db.refresh(award)
     return award
+
+
+@router.get("/{award_id}/photo")
+async def get_award_photo(award_id: uuid.UUID, db: DbSession) -> Response:
+    # Router-level AWARDS_VIEW applies to images as well as metadata.
+    result = await db.execute(select(Award.photo_data).where(Award.id == award_id))
+    photo = result.scalar_one_or_none()
+    if not photo:
+        raise HTTPException(status_code=404, detail="Award photo not found")
+    header, encoded = photo.split(",", 1)
+    return Response(
+        content=base64.b64decode(encoded),
+        media_type=header.removeprefix("data:").removesuffix(";base64"),
+        headers={"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"},
+    )
 
 
 @router.delete("/{award_id}", status_code=status.HTTP_204_NO_CONTENT)

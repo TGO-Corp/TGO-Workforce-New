@@ -9,7 +9,7 @@ import uuid
 from datetime import date, datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Date, DateTime, ForeignKey, String
+from sqlalchemy import Date, DateTime, ForeignKey, String, Text
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import func
@@ -42,6 +42,9 @@ class Award(Base):
     # closed set.
     title: Mapped[str] = mapped_column(String(200), nullable=False)
     description: Mapped[str | None] = mapped_column(String(1000))
+    # Load bytes only through the authenticated photo endpoint, never in award lists.
+    photo_data: Mapped[str | None] = mapped_column(Text, deferred=True)
+    photo_updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     awarded_date: Mapped[date] = mapped_column(Date, nullable=False)
 
     # Nullable + ON DELETE SET NULL, same reasoning as ActivityLog.account_id

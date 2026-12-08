@@ -15,6 +15,7 @@ export type Award = {
   awardedByLabel: string;
   createdAt: string;
   updatedAt: string;
+  photoUpdatedAt?: string | null;
 };
 
 type BackendAward = {
@@ -28,6 +29,7 @@ type BackendAward = {
   awarded_by_label: string;
   created_at: string;
   updated_at: string;
+  photo_updated_at?: string | null;
 };
 
 function fromBackend(row: BackendAward): Award {
@@ -42,6 +44,7 @@ function fromBackend(row: BackendAward): Award {
     awardedByLabel: row.awarded_by_label,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
+    photoUpdatedAt: row.photo_updated_at ?? null,
   };
 }
 
@@ -97,6 +100,7 @@ export type AwardInput = {
   title: string;
   description?: string;
   awardedDate: string;
+  photoData?: string | null | undefined;
 };
 
 export async function createAward(input: AwardInput): Promise<Award> {
@@ -107,12 +111,15 @@ export async function createAward(input: AwardInput): Promise<Award> {
       title: input.title,
       description: input.description || null,
       awarded_date: input.awardedDate,
+      photo_data: input.photoData ?? null,
     }),
   });
   return fromBackend(row);
 }
 
-export type AwardPatch = Partial<Pick<AwardInput, "title" | "description" | "awardedDate">>;
+export type AwardPatch = Partial<
+  Pick<AwardInput, "title" | "description" | "awardedDate" | "photoData">
+>;
 
 export async function updateAward(id: string, patch: AwardPatch): Promise<Award> {
   const row = await request<BackendAward>(`/awards/${encodeURIComponent(id)}`, {
@@ -121,6 +128,7 @@ export async function updateAward(id: string, patch: AwardPatch): Promise<Award>
       ...(patch.title !== undefined ? { title: patch.title } : {}),
       ...(patch.description !== undefined ? { description: patch.description || null } : {}),
       ...(patch.awardedDate !== undefined ? { awarded_date: patch.awardedDate } : {}),
+      ...(patch.photoData !== undefined ? { photo_data: patch.photoData } : {}),
     }),
   });
   return fromBackend(row);
@@ -128,4 +136,12 @@ export async function updateAward(id: string, patch: AwardPatch): Promise<Award>
 
 export async function deleteAward(id: string): Promise<void> {
   await request<void>(`/awards/${encodeURIComponent(id)}`, { method: "DELETE" });
+}
+
+export function awardPhotoSrc(award: Award): string | undefined {
+  return award.photoUpdatedAt
+    ? apiUrl(
+        `/awards/${encodeURIComponent(award.id)}/photo?v=${encodeURIComponent(award.photoUpdatedAt)}`,
+      )
+    : undefined;
 }

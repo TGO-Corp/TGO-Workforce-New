@@ -1,7 +1,8 @@
 import uuid
 from datetime import date, datetime
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, field_validator
+from app.schemas.award_photo import validate_award_photo
 
 
 class AwardCreate(BaseModel):
@@ -12,6 +13,8 @@ class AwardCreate(BaseModel):
     title: str
     description: str | None = None
     awarded_date: date
+    photo_data: str | None = None
+    _validate_photo = field_validator("photo_data")(validate_award_photo)
 
 
 class AwardUpdate(BaseModel):
@@ -22,6 +25,8 @@ class AwardUpdate(BaseModel):
     title: str | None = None
     description: str | None = None
     awarded_date: date | None = None
+    photo_data: str | None = None
+    _validate_photo = field_validator("photo_data")(validate_award_photo)
 
 
 class AwardRead(BaseModel):
@@ -37,3 +42,4 @@ class AwardRead(BaseModel):
     awarded_by_label: str
     created_at: datetime
     updated_at: datetime
+    photo_updated_at: datetime | None = None

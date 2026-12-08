@@ -1,11 +1,24 @@
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { AlertTriangle, Loader2, Pencil, Plus, ShieldAlert, Trash2, Trophy } from "lucide-react";
+import {
+  AlertTriangle,
+  LayoutGrid,
+  List,
+  Loader2,
+  Pencil,
+  Plus,
+  Search,
+  ShieldAlert,
+  Trash2,
+  Trophy,
+} from "lucide-react";
 import { toast } from "sonner";
 
 import { PageHeader } from "@/components/app-shell";
 import { TableStateRow } from "@/components/table-state-row";
 import { AwardFormDialog } from "@/components/award-form-dialog";
+import { AwardPhoto } from "@/components/award-photo";
+import { Input } from "@/components/ui/input";
 import { EmployeeNameLink } from "@/components/employee-name-link";
 import { MetricCard } from "@/components/metric-card";
 import {
@@ -82,6 +95,14 @@ function AwardsPage() {
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Award | null>(null);
   const [deleting, setDeleting] = useState<Award | null>(null);
+  const [search, setSearch] = useState("");
+  const [layout, setLayout] = useState<"list" | "grid">("list");
+  const query = search.trim().toLowerCase();
+  const visibleAwards = awards.filter((a) =>
+    [a.employeeName, a.title, a.description, a.employeeOffice].some((value) =>
+      value?.toLowerCase().includes(query),
+    ),
+  );
 
   const currentMonthName = new Date().toLocaleString("en-US", { month: "long" });
   const thisMonthCount = awards.filter(
@@ -194,115 +215,211 @@ function AwardsPage() {
         <CardHeader>
           <CardTitle>All Awards</CardTitle>
           <CardDescription>Most recent first</CardDescription>
+          <div className="flex flex-wrap items-center gap-3 pt-2">
+            <div className="relative min-w-0 flex-[1_1_220px]">
+              <Search className="absolute left-3 top-2.5 size-4 text-muted-foreground" />
+              <Input
+                aria-label="Search awards"
+                placeholder="Search employee, award, or description..."
+                className="pl-9"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+              />
+            </div>
+            <div role="group" aria-label="Award layout" className="flex gap-1">
+              <Button
+                size="sm"
+                variant={layout === "list" ? "secondary" : "outline"}
+                aria-pressed={layout === "list"}
+                onClick={() => setLayout("list")}
+              >
+                <List className="mr-2 size-4" />
+                List
+              </Button>
+              <Button
+                size="sm"
+                variant={layout === "grid" ? "secondary" : "outline"}
+                aria-pressed={layout === "grid"}
+                onClick={() => setLayout("grid")}
+              >
+                <LayoutGrid className="mr-2 size-4" />
+                Grid
+              </Button>
+            </div>
+          </div>
         </CardHeader>
         <CardContent className="p-0">
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Employee</TableHead>
-                  <TableHead>Award</TableHead>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Given By</TableHead>
-                  {canManage && <TableHead className="w-24" />}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {isLoading ? (
-                  <TableStateRow
-                    colSpan={canManage ? 5 : 4}
-                    kind="loading"
-                    title="Loading awards…"
+          {layout === "grid" && !isLoading && !isError && visibleAwards.length > 0 ? (
+            <div className="grid gap-4 p-4 sm:grid-cols-2 xl:grid-cols-3">
+              {visibleAwards.map((award) => (
+                <article
+                  key={award.id}
+                  className="min-w-0 overflow-hidden rounded-lg border bg-card"
+                >
+                  <AwardPhoto
+                    award={award}
+                    className="aspect-[16/10] h-auto w-full rounded-none border-0"
                   />
-                ) : isError ? (
-                  <TableStateRow
-                    colSpan={canManage ? 5 : 4}
-                    kind="error"
-                    title="Couldn't load awards"
-                    description="Something went wrong fetching the awards."
-                    onRetry={() => void refetch()}
-                  />
-                ) : awards.length === 0 ? (
-                  <TableStateRow
-                    colSpan={canManage ? 5 : 4}
-                    kind="empty"
-                    title="No awards given yet"
-                    description="Awards you give will show up here."
-                  />
-                ) : (
-                  awards.map((a) => {
-                    const employee = employees.find((e) => e.id === a.employeeId);
-                    return (
-                      <TableRow key={a.id}>
-                        <TableCell>
-                          <div className="flex items-center gap-3">
-                            <Avatar className="size-8">
-                              <AvatarFallback className="text-xs">
-                                {initials(a.employeeName)}
-                              </AvatarFallback>
-                            </Avatar>
-                            <div className="min-w-0">
-                              <p className="truncate text-sm font-medium">
-                                {employee ? (
-                                  <EmployeeNameLink employee={employee} />
-                                ) : (
-                                  a.employeeName
-                                )}
-                              </p>
-                              <p className="truncate text-xs text-muted-foreground">
-                                {a.employeeOffice}
-                              </p>
-                            </div>
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          <p className="text-sm font-medium">{a.title}</p>
-                          {a.description && (
-                            <p className="max-w-xs truncate text-xs text-muted-foreground">
-                              {a.description}
-                            </p>
-                          )}
-                        </TableCell>
-                        <TableCell className="whitespace-nowrap text-sm text-muted-foreground">
-                          {formatDate(a.awardedDate)}
-                        </TableCell>
-                        <TableCell className="whitespace-nowrap text-sm text-muted-foreground">
-                          {a.awardedByLabel}
-                        </TableCell>
-                        {canManage && (
-                          <TableCell className="text-right">
-                            <div className="flex justify-end gap-1">
-                              <Button
-                                size="icon"
-                                variant="ghost"
-                                className="h-7 w-7"
-                                onClick={() => {
-                                  setEditing(a);
-                                  setFormOpen(true);
-                                }}
-                                aria-label={`Edit ${a.title} for ${a.employeeName}`}
-                              >
-                                <Pencil className="h-3.5 w-3.5" />
-                              </Button>
-                              <Button
-                                size="icon"
-                                variant="ghost"
-                                className="h-7 w-7 text-destructive hover:text-destructive"
-                                onClick={() => setDeleting(a)}
-                                aria-label={`Delete ${a.title} for ${a.employeeName}`}
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </Button>
+                  <div className="space-y-2 p-4">
+                    <h3 className="break-words font-semibold">{award.title}</h3>
+                    <p className="text-sm font-medium">{award.employeeName}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {award.employeeOffice} · {formatDate(award.awardedDate)}
+                    </p>
+                    {award.description && (
+                      <p className="line-clamp-3 text-sm text-muted-foreground">
+                        {award.description}
+                      </p>
+                    )}
+                    <div className="flex items-center justify-between gap-2 border-t pt-2">
+                      <p className="text-xs text-muted-foreground">
+                        Given by {award.awardedByLabel}
+                      </p>
+                      {canManage && (
+                        <div className="flex">
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            aria-label={`Edit ${award.title} for ${award.employeeName}`}
+                            onClick={() => {
+                              setEditing(award);
+                              setFormOpen(true);
+                            }}
+                          >
+                            <Pencil className="size-4" />
+                          </Button>
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            aria-label={`Delete ${award.title} for ${award.employeeName}`}
+                            onClick={() => setDeleting(award)}
+                          >
+                            <Trash2 className="size-4 text-destructive" />
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Employee</TableHead>
+                    <TableHead>Award</TableHead>
+                    <TableHead>Photo</TableHead>
+                    <TableHead>Date</TableHead>
+                    <TableHead>Given By</TableHead>
+                    {canManage && <TableHead className="w-24" />}
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {isLoading ? (
+                    <TableStateRow
+                      colSpan={canManage ? 6 : 5}
+                      kind="loading"
+                      title="Loading awards…"
+                    />
+                  ) : isError ? (
+                    <TableStateRow
+                      colSpan={canManage ? 6 : 5}
+                      kind="error"
+                      title="Couldn't load awards"
+                      description="Something went wrong fetching the awards."
+                      onRetry={() => void refetch()}
+                    />
+                  ) : visibleAwards.length === 0 ? (
+                    <TableStateRow
+                      colSpan={canManage ? 6 : 5}
+                      kind="empty"
+                      title={search ? "No awards match your search" : "No awards given yet"}
+                      description={
+                        search
+                          ? "Try a different employee or award."
+                          : "Awards you give will show up here."
+                      }
+                    />
+                  ) : (
+                    visibleAwards.map((a) => {
+                      const employee = employees.find((e) => e.id === a.employeeId);
+                      return (
+                        <TableRow key={a.id}>
+                          <TableCell>
+                            <div className="flex items-center gap-3">
+                              <Avatar className="size-8">
+                                <AvatarFallback className="text-xs">
+                                  {initials(a.employeeName)}
+                                </AvatarFallback>
+                              </Avatar>
+                              <div className="min-w-0">
+                                <p className="truncate text-sm font-medium">
+                                  {employee ? (
+                                    <EmployeeNameLink employee={employee} />
+                                  ) : (
+                                    a.employeeName
+                                  )}
+                                </p>
+                                <p className="truncate text-xs text-muted-foreground">
+                                  {a.employeeOffice}
+                                </p>
+                              </div>
                             </div>
                           </TableCell>
-                        )}
-                      </TableRow>
-                    );
-                  })
-                )}
-              </TableBody>
-            </Table>
-          </div>
+                          <TableCell>
+                            <p className="text-sm font-medium">{a.title}</p>
+                            {a.description && (
+                              <p className="max-w-xs truncate text-xs text-muted-foreground">
+                                {a.description}
+                              </p>
+                            )}
+                          </TableCell>
+                          <TableCell>
+                            <AwardPhoto award={a} />
+                          </TableCell>
+                          <TableCell className="whitespace-nowrap text-sm text-muted-foreground">
+                            {formatDate(a.awardedDate)}
+                          </TableCell>
+                          <TableCell className="whitespace-nowrap text-sm text-muted-foreground">
+                            {a.awardedByLabel}
+                          </TableCell>
+                          {canManage && (
+                            <TableCell className="text-right">
+                              <div className="flex justify-end gap-1">
+                                <Button
+                                  size="icon"
+                                  variant="ghost"
+                                  className="h-7 w-7"
+                                  onClick={() => {
+                                    setEditing(a);
+                                    setFormOpen(true);
+                                  }}
+                                  aria-label={`Edit ${a.title} for ${a.employeeName}`}
+                                >
+                                  <Pencil className="h-3.5 w-3.5" />
+                                </Button>
+                                <Button
+                                  size="icon"
+                                  variant="ghost"
+                                  className="h-7 w-7 text-destructive hover:text-destructive"
+                                  onClick={() => setDeleting(a)}
+                                  aria-label={`Delete ${a.title} for ${a.employeeName}`}
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </Button>
+                              </div>
+                            </TableCell>
+                          )}
+                        </TableRow>
+                      );
+                    })
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+          )}
         </CardContent>
       </Card>
 

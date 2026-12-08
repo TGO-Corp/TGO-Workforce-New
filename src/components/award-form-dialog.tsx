@@ -4,8 +4,8 @@
 // point of the restriction being that recognizing someone who's already
 // left doesn't make sense here).
 
-import { useEffect, useState } from "react";
-import { Check, ChevronsUpDown } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Check, ChevronsUpDown, ImagePlus, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -37,7 +37,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import type { Award } from "@/data/award-api";
+import { awardPhotoSrc, type Award } from "@/data/award-api";
+import { prepareAwardPhoto } from "@/lib/award-photo";
 import { useCreateAward, useUpdateAward } from "@/data/award-store";
 import { useEmployees } from "@/data/employee-store";
 import { cn } from "@/lib/utils";
@@ -88,10 +89,17 @@ export function AwardFormDialog({
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [awardedDate, setAwardedDate] = useState(today());
+  const [photoData, setPhotoData] = useState<string | null | undefined>();
+  const [photoName, setPhotoName] = useState("");
+  const [photoError, setPhotoError] = useState("");
+  const [processingPhoto, setProcessingPhoto] = useState(false);
+  const photoInput = useRef<HTMLInputElement>(null);
+  const photoPreview =
+    photoData === undefined ? (award ? awardPhotoSrc(award) : undefined) : photoData;
 
   const createMutation = useCreateAward();
   const updateMutation = useUpdateAward();
-  const busy = createMutation.isPending || updateMutation.isPending;
+  const busy = createMutation.isPending || updateMutation.isPending || processingPhoto;
 
   // Re-seed every time the dialog opens (or the target award changes) —
   // same reasoning as every other edit-form dialog in this app: a previous
@@ -102,10 +110,26 @@ export function AwardFormDialog({
     setTitle(award?.title ?? "");
     setDescription(award?.description ?? "");
     setAwardedDate(award?.awardedDate ?? today());
+    setPhotoData(undefined);
+    setPhotoName("");
+    setPhotoError("");
     setOfficeFilter(ALL);
     setDepartmentFilter(ALL);
     setPositionFilter(ALL);
   }, [open, award]);
+
+  async function selectPhoto(file: File) {
+    setProcessingPhoto(true);
+    setPhotoError("");
+    try {
+      setPhotoData(await prepareAwardPhoto(file));
+      setPhotoName(file.name);
+    } catch (error) {
+      setPhotoError(error instanceof Error ? error.message : "Could not read this photo.");
+    } finally {
+      setProcessingPhoto(false);
+    }
+  }
 
   async function handleSubmit() {
     if (!isEdit && !employeeId) {
@@ -125,7 +149,7 @@ export function AwardFormDialog({
       if (award) {
         await updateMutation.mutateAsync({
           id: award.id,
-          patch: { title: title.trim(), description: description.trim(), awardedDate },
+          patch: { title: title.trim(), description: description.trim(), awardedDate, photoData },
         });
         toast.success("Award updated");
       } else {
@@ -134,6 +158,7 @@ export function AwardFormDialog({
           title: title.trim(),
           description: description.trim(),
           awardedDate,
+          photoData,
         });
         toast.success("Award given");
       }
@@ -148,8 +173,13 @@ export function AwardFormDialog({
 
   return (
     <Dialog open={open} onOpenChange={(next) => !busy && onOpenChange(next)}>
-      <DialogContent className="sm:max-w-lg">
-        <DialogHeader>
+      <DialogContent
+        className="flex max-h-[92dvh] w-[calc(100vw-2rem)] flex-col sm:max-w-xl"
+        onEscapeKeyDown={(event) => {
+          if (busy) event.preventDefault();
+        }}
+      >
+        <DialogHeader className="shrink-0">
           <DialogTitle>{isEdit ? "Edit Award" : "Give an Award"}</DialogTitle>
           <DialogDescription>
             {award
@@ -158,7 +188,10 @@ export function AwardFormDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4 py-1">
+        <fieldset
+          disabled={busy}
+          className="min-h-0 min-w-0 space-y-4 overflow-y-auto px-0.5 py-1 [&>div]:grid-cols-[minmax(0,1fr)]"
+        >
           {!isEdit && (
             <div className="grid gap-2">
               <Label>Employee</Label>
@@ -168,7 +201,7 @@ export function AwardFormDialog({
                     variant="outline"
                     role="combobox"
                     aria-expanded={employeePickerOpen}
-                    className="w-full justify-between font-normal"
+                    className="min-w-0 w-full justify-between font-normal"
                   >
                     <span className="min-w-0 truncate">
                       {selectedEmployee
@@ -291,9 +324,86 @@ export function AwardFormDialog({
               onChange={(e) => setAwardedDate(e.target.value)}
             />
           </div>
-        </div>
+          <div className="grid gap-2">
+            <Label htmlFor="award-photo">Award photo (optional)</Label>
+            <p className="text-xs text-muted-foreground">
+              Appears on the awards page and dashboard. JPG, PNG or WebP · Up to 5 MB.
+            </p>
+            <input
+              ref={photoInput}
+              id="award-photo"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              className="sr-only"
+              disabled={busy}
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                event.target.value = "";
+                if (file) void selectPhoto(file);
+              }}
+            />
+            {photoPreview ? (
+              <>
+                <img
+                  src={photoPreview}
+                  alt="Award photo preview"
+                  className="max-h-60 w-full rounded-lg border bg-muted object-contain"
+                />
+                <p className="truncate text-xs text-muted-foreground">
+                  {photoName || "Current award photo"}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={busy}
+                    onClick={() => photoInput.current?.click()}
+                  >
+                    <Upload className="mr-2 size-4" />
+                    Change photo
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={busy}
+                    onClick={() => {
+                      setPhotoData(null);
+                      setPhotoName("");
+                      setPhotoError("");
+                    }}
+                  >
+                    <Trash2 className="mr-2 size-4" />
+                    Remove photo
+                  </Button>
+                </div>
+              </>
+            ) : (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => photoInput.current?.click()}
+                className="flex min-h-28 flex-col items-center justify-center gap-2 rounded-lg border border-dashed bg-muted/30 p-4 text-sm text-muted-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <ImagePlus className="size-6" />
+                Upload award photo
+              </button>
+            )}
+            {processingPhoto && (
+              <p role="status" className="text-xs text-muted-foreground">
+                Preparing photo…
+              </p>
+            )}
+            {photoError && (
+              <p role="alert" className="text-xs text-destructive">
+                {photoError}
+              </p>
+            )}
+          </div>
+        </fieldset>
 
-        <DialogFooter>
+        <DialogFooter className="shrink-0">
           <Button variant="outline" disabled={busy} onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
