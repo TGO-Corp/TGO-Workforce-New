@@ -28,7 +28,7 @@ import {
 
 import { PageHeader } from "@/components/app-shell";
 import { MetricCard } from "@/components/metric-card";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAwards } from "@/data/award-store";
@@ -175,6 +175,7 @@ function EmployeeProfilePage() {
         <CardContent className="flex flex-col gap-4 py-6 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex min-w-0 items-center gap-4">
             <Avatar className="size-16 shrink-0">
+              {employee.photoUrl && <AvatarImage src={employee.photoUrl} alt={employee.name} />}
               <AvatarFallback className="text-lg">{initials(employee.name)}</AvatarFallback>
             </Avatar>
             <div className="min-w-0">
