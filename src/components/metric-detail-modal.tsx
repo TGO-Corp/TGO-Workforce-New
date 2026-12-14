@@ -16,6 +16,7 @@ import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { EmployeeAvatar } from "@/components/employee-avatar";
 import { EmployeeNameLink } from "@/components/employee-name-link";
 import {
   Dialog,
@@ -171,7 +172,10 @@ export function MetricDetailModal({
                   <TableRow key={e.id}>
                     <TableCell className="font-mono text-xs">{e.id}</TableCell>
                     <TableCell className="font-medium whitespace-nowrap">
-                      <EmployeeNameLink employee={e} />
+                      <div className="flex items-center gap-2">
+                        <EmployeeAvatar employee={e} />
+                        <EmployeeNameLink employee={e} />
+                      </div>
                     </TableCell>
                     <TableCell className="whitespace-nowrap">{e.office}</TableCell>
                     <TableCell className="whitespace-nowrap">{e.department}</TableCell>

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { LogOut } from "lucide-react";
 
+import { EmployeeAvatar } from "@/components/employee-avatar";
 import { EmployeeNameLink } from "@/components/employee-name-link";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -69,8 +70,15 @@ export function RecentExitsCard({
                     className={e.daysAgo <= SOON_THRESHOLD_DAYS ? "bg-amber-500/5" : undefined}
                   >
                     <TableCell className="font-medium">
-                      <EmployeeNameLink employee={e} />
-                      <p className="mt-0.5 text-xs font-normal text-muted-foreground">{e.office}</p>
+                      <div className="flex min-w-0 items-center gap-2">
+                        <EmployeeAvatar employee={e} />
+                        <div className="min-w-0">
+                          <EmployeeNameLink employee={e} className="truncate" />
+                          <p className="mt-0.5 text-xs font-normal text-muted-foreground">
+                            {e.office}
+                          </p>
+                        </div>
+                      </div>
                     </TableCell>
                     <TableCell>
                       <Badge variant={EXIT_STATUS_VARIANT[e.status] ?? "secondary"}>

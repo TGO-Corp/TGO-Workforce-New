@@ -3,10 +3,10 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Award, CalendarClock, ShieldAlert, Star, Trophy } from "lucide-react";
 
 import { PageHeader } from "@/components/app-shell";
+import { EmployeeAvatar } from "@/components/employee-avatar";
 import { EmployeeNameLink } from "@/components/employee-name-link";
 import { MetricCard } from "@/components/metric-card";
 import { SavedFiltersIndicator } from "@/components/saved-filters-indicator";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -71,14 +71,6 @@ export const Route = createFileRoute("/anniversaries")({
   }),
   component: AnniversariesPage,
 });
-
-function initials(name: string) {
-  return name
-    .split(" ")
-    .map((n) => n[0])
-    .slice(0, 2)
-    .join("");
-}
 
 function AnniversariesPage() {
   const { data: account, isLoading: accountLoading } = useCurrentAccount();
@@ -265,9 +257,7 @@ function AnniversariesPage() {
                     .filter((e) => e.monthName === month)
                     .map((e) => (
                       <div key={e.id} className="flex items-center gap-3">
-                        <Avatar className="size-8">
-                          <AvatarFallback className="text-xs">{initials(e.name)}</AvatarFallback>
-                        </Avatar>
+                        <EmployeeAvatar employee={e} className="size-8" />
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-medium">
                             <EmployeeNameLink employee={e} />

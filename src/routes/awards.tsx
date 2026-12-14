@@ -19,6 +19,7 @@ import { TableStateRow } from "@/components/table-state-row";
 import { AwardFormDialog } from "@/components/award-form-dialog";
 import { AwardPhoto } from "@/components/award-photo";
 import { Input } from "@/components/ui/input";
+import { EmployeeAvatar } from "@/components/employee-avatar";
 import { EmployeeNameLink } from "@/components/employee-name-link";
 import { MetricCard } from "@/components/metric-card";
 import {
@@ -349,11 +350,15 @@ function AwardsPage() {
                         <TableRow key={a.id}>
                           <TableCell>
                             <div className="flex items-center gap-3">
-                              <Avatar className="size-8">
-                                <AvatarFallback className="text-xs">
-                                  {initials(a.employeeName)}
-                                </AvatarFallback>
-                              </Avatar>
+                              {employee ? (
+                                <EmployeeAvatar employee={employee} className="size-8" />
+                              ) : (
+                                <Avatar className="size-8">
+                                  <AvatarFallback className="text-xs">
+                                    {initials(a.employeeName)}
+                                  </AvatarFallback>
+                                </Avatar>
+                              )}
                               <div className="min-w-0">
                                 <p className="truncate text-sm font-medium">
                                   {employee ? (

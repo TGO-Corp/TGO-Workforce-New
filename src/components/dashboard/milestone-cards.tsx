@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Award as AwardIcon, Cake, Trophy, UserPlus, ArrowUpRight } from "lucide-react";
 
 import { AwardPhoto } from "@/components/award-photo";
+import { EmployeeAvatar } from "@/components/employee-avatar";
 import { EmployeeNameLink } from "@/components/employee-name-link";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -247,7 +248,10 @@ export function MilestoneCards({
                           }
                         >
                           <TableCell className="font-medium">
-                            <EmployeeNameLink employee={e} />
+                            <div className="flex min-w-0 items-center gap-2">
+                              <EmployeeAvatar employee={e} />
+                              <EmployeeNameLink employee={e} className="truncate" />
+                            </div>
                           </TableCell>
                           <TableCell className="text-muted-foreground">{e.office}</TableCell>
                           <TableCell className="text-right text-muted-foreground">
@@ -329,12 +333,17 @@ export function MilestoneCards({
                         }
                       >
                         <TableCell>
-                          <p className="font-medium">
-                            <EmployeeNameLink employee={e} />
-                          </p>
-                          <p className="text-xs text-muted-foreground">
-                            {[e.department, e.office].filter(Boolean).join(" Â· ")}
-                          </p>
+                          <div className="flex min-w-0 items-center gap-2">
+                            <EmployeeAvatar employee={e} />
+                            <div className="min-w-0">
+                              <p className="truncate font-medium">
+                                <EmployeeNameLink employee={e} />
+                              </p>
+                              <p className="truncate text-xs text-muted-foreground">
+                                {[e.department, e.office].filter(Boolean).join(" Â· ")}
+                              </p>
+                            </div>
+                          </div>
                         </TableCell>
                         <TableCell className="text-muted-foreground">
                           <span className="whitespace-nowrap text-foreground">
@@ -416,7 +425,10 @@ export function MilestoneCards({
                         }
                       >
                         <TableCell className="font-medium">
-                          <EmployeeNameLink employee={e} />
+                          <div className="flex min-w-0 items-center gap-2">
+                            <EmployeeAvatar employee={e} />
+                            <EmployeeNameLink employee={e} className="truncate" />
+                          </div>
                         </TableCell>
                         <TableCell className="text-muted-foreground">{e.office}</TableCell>
                         <TableCell className="text-right text-muted-foreground">
@@ -478,13 +490,16 @@ export function MilestoneCards({
                       <li key={award.id} className="flex min-w-0 items-start gap-3 p-3">
                         <AwardPhoto award={award} className="h-20 w-24 sm:w-28" />
                         <div className="min-w-0 flex-1 space-y-1 break-words">
-                          <p className="text-sm font-medium">
-                            {employee ? (
-                              <EmployeeNameLink employee={employee} />
-                            ) : (
-                              award.employeeName
-                            )}
-                          </p>
+                          <div className="flex min-w-0 items-center gap-2">
+                            {employee && <EmployeeAvatar employee={employee} className="size-6" />}
+                            <p className="truncate text-sm font-medium">
+                              {employee ? (
+                                <EmployeeNameLink employee={employee} />
+                              ) : (
+                                award.employeeName
+                              )}
+                            </p>
+                          </div>
                           <p className="text-xs leading-relaxed">{award.title}</p>
                           <p className="text-xs text-muted-foreground">{award.employeeOffice}</p>
                           <p className="text-xs text-muted-foreground">
