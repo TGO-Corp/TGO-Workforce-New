@@ -39,6 +39,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { PageHeader } from "@/components/app-shell";
+import { EmployeeAvatar } from "@/components/employee-avatar";
 import { HmoMemberFormDialog } from "@/components/hmo-member-form-dialog";
 import { ListToolbar, TablePager } from "@/components/list-toolbar";
 import { MetricCard } from "@/components/metric-card";
@@ -100,6 +101,7 @@ import {
   useUpdateHmoMember,
   useUpdateHmoRequest,
 } from "@/data/hmo-store";
+import { useEmployees } from "@/data/employee-store";
 import { exportHmoMembersCsv, exportHmoMembersPdf } from "@/lib/hmo-export";
 import { canManageBenefits, canViewBenefits } from "@/lib/permissions";
 import { ROLE_LABELS } from "@/lib/roles";
@@ -220,6 +222,15 @@ function HmoManagementPage() {
   const principals = useMemo(() => members.filter((m) => m.memberType === "Principal"), [members]);
   const dependents = useMemo(() => members.filter((m) => m.memberType === "Dependent"), [members]);
   const memberById = useMemo(() => new Map(members.map((m) => [m.id, m])), [members]);
+
+  // Only Principal members carry an employeeId (a Dependent isn't an employee
+  // of their own) — this is what lets the member tables show the same photo
+  // as the Directory instead of just initials.
+  const employees = useEmployees();
+  const employeeById = useMemo(() => new Map(employees.map((e) => [e.id, e])), [employees]);
+  function memberAvatar(m: HmoMember) {
+    return (m.employeeId && employeeById.get(m.employeeId)) || { name: m.displayName };
+  }
 
   const [addMemberOpen, setAddMemberOpen] = useState(false);
   const [newRequestOpen, setNewRequestOpen] = useState(false);
@@ -787,13 +798,16 @@ function HmoManagementPage() {
                       queueControls.pageItems.map((m) => (
                         <TableRow key={m.id}>
                           <TableCell className="font-medium whitespace-nowrap">
-                            <Link
-                              to="/hmo-management/$memberId"
-                              params={{ memberId: m.id }}
-                              className="hover:underline"
-                            >
-                              {m.displayName}
-                            </Link>
+                            <div className="flex items-center gap-2">
+                              <EmployeeAvatar employee={memberAvatar(m)} />
+                              <Link
+                                to="/hmo-management/$memberId"
+                                params={{ memberId: m.id }}
+                                className="hover:underline"
+                              >
+                                {m.displayName}
+                              </Link>
+                            </div>
                           </TableCell>
                           <TableCell>{m.department ?? "—"}</TableCell>
                           <TableCell>{m.managerEvaluation ?? "—"}</TableCell>
@@ -871,13 +885,16 @@ function HmoManagementPage() {
                       dependentsControls.pageItems.map((d) => (
                         <TableRow key={d.id}>
                           <TableCell className="font-medium whitespace-nowrap">
-                            <Link
-                              to="/hmo-management/$memberId"
-                              params={{ memberId: d.id }}
-                              className="hover:underline"
-                            >
-                              {d.displayName}
-                            </Link>
+                            <div className="flex items-center gap-2">
+                              <EmployeeAvatar employee={memberAvatar(d)} />
+                              <Link
+                                to="/hmo-management/$memberId"
+                                params={{ memberId: d.id }}
+                                className="hover:underline"
+                              >
+                                {d.displayName}
+                              </Link>
+                            </div>
                           </TableCell>
                           <TableCell>{d.relationshipToPrincipal ?? "—"}</TableCell>
                           <TableCell className="whitespace-nowrap">
@@ -971,7 +988,10 @@ function HmoManagementPage() {
                       membersControls.pageItems.map((m) => (
                         <TableRow key={m.id}>
                           <TableCell className="font-medium whitespace-nowrap">
-                            {m.displayName}
+                            <div className="flex items-center gap-2">
+                              <EmployeeAvatar employee={memberAvatar(m)} />
+                              {m.displayName}
+                            </div>
                           </TableCell>
                           <TableCell className="whitespace-nowrap">{m.department ?? "—"}</TableCell>
                           <TableCell className="whitespace-nowrap text-sm text-muted-foreground">
@@ -1056,7 +1076,10 @@ function HmoManagementPage() {
                       cardsControls.pageItems.map((m) => (
                         <TableRow key={m.id}>
                           <TableCell className="font-medium whitespace-nowrap">
-                            {m.displayName}
+                            <div className="flex items-center gap-2">
+                              <EmployeeAvatar employee={memberAvatar(m)} />
+                              {m.displayName}
+                            </div>
                           </TableCell>
                           <TableCell>
                             {canManage ? (
@@ -1153,54 +1176,70 @@ function HmoManagementPage() {
                         </TableCell>
                       </TableRow>
                     ) : (
-                      requestsControls.pageItems.map((r) => (
-                        <TableRow key={r.id}>
-                          <TableCell className="font-medium whitespace-nowrap">
-                            {memberById.get(r.memberId)?.displayName ?? "—"}
-                          </TableCell>
-                          <TableCell>{r.requestType}</TableCell>
-                          <TableCell className="whitespace-nowrap text-sm text-muted-foreground">
-                            {formatDate(r.submittedDate)}
-                          </TableCell>
-                          <TableCell className="max-w-xs truncate text-sm text-muted-foreground">
-                            {r.notes || "—"}
-                          </TableCell>
-                          <TableCell>
-                            <Badge variant={REQUEST_STATUS_VARIANT[r.status]}>{r.status}</Badge>
-                          </TableCell>
-                          {canManage && (
-                            <TableCell className="text-right">
-                              {r.status === "Pending" ? (
-                                <div className="flex justify-end gap-2">
-                                  <Button
-                                    size="sm"
-                                    variant="outline"
-                                    onClick={() =>
-                                      updateRequestMutation.mutate({ id: r.id, status: "Approved" })
-                                    }
-                                  >
-                                    Approve
-                                  </Button>
-                                  <Button
-                                    size="sm"
-                                    variant="ghost"
-                                    className="text-destructive hover:text-destructive"
-                                    onClick={() =>
-                                      updateRequestMutation.mutate({ id: r.id, status: "Rejected" })
-                                    }
-                                  >
-                                    Reject
-                                  </Button>
+                      requestsControls.pageItems.map((r) => {
+                        const requestMember = memberById.get(r.memberId);
+                        return (
+                          <TableRow key={r.id}>
+                            <TableCell className="font-medium whitespace-nowrap">
+                              {requestMember ? (
+                                <div className="flex items-center gap-2">
+                                  <EmployeeAvatar employee={memberAvatar(requestMember)} />
+                                  {requestMember.displayName}
                                 </div>
                               ) : (
-                                <span className="text-xs text-muted-foreground">
-                                  {r.resolvedByName ?? "—"}
-                                </span>
+                                "—"
                               )}
                             </TableCell>
-                          )}
-                        </TableRow>
-                      ))
+                            <TableCell>{r.requestType}</TableCell>
+                            <TableCell className="whitespace-nowrap text-sm text-muted-foreground">
+                              {formatDate(r.submittedDate)}
+                            </TableCell>
+                            <TableCell className="max-w-xs truncate text-sm text-muted-foreground">
+                              {r.notes || "—"}
+                            </TableCell>
+                            <TableCell>
+                              <Badge variant={REQUEST_STATUS_VARIANT[r.status]}>{r.status}</Badge>
+                            </TableCell>
+                            {canManage && (
+                              <TableCell className="text-right">
+                                {r.status === "Pending" ? (
+                                  <div className="flex justify-end gap-2">
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      onClick={() =>
+                                        updateRequestMutation.mutate({
+                                          id: r.id,
+                                          status: "Approved",
+                                        })
+                                      }
+                                    >
+                                      Approve
+                                    </Button>
+                                    <Button
+                                      size="sm"
+                                      variant="ghost"
+                                      className="text-destructive hover:text-destructive"
+                                      onClick={() =>
+                                        updateRequestMutation.mutate({
+                                          id: r.id,
+                                          status: "Rejected",
+                                        })
+                                      }
+                                    >
+                                      Reject
+                                    </Button>
+                                  </div>
+                                ) : (
+                                  <span className="text-xs text-muted-foreground">
+                                    {r.resolvedByName ?? "—"}
+                                  </span>
+                                )}
+                              </TableCell>
+                            )}
+                          </TableRow>
+                        );
+                      })
                     )}
                   </TableBody>
                 </Table>

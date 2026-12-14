@@ -17,7 +17,7 @@ import { ArrowLeft, Check, Loader2, ShieldAlert } from "lucide-react";
 import { toast } from "sonner";
 
 import { PageHeader } from "@/components/app-shell";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { EmployeeAvatar } from "@/components/employee-avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ListToolbar, TablePager } from "@/components/list-toolbar";
@@ -34,6 +34,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { useHmoMemberActivityLogs } from "@/data/activity-log-store";
+import { useEmployees } from "@/data/employee-store";
 import {
   HMO_BILLING_STATUSES,
   HMO_ENROLLMENT_STATUSES,
@@ -66,18 +67,6 @@ const DEBOUNCE_MS = 700;
 // How long the "All changes saved" indicator stays up before fading back to
 // idle (blank) — long enough to notice, short enough not to feel stuck.
 const SAVED_INDICATOR_MS = 2000;
-
-function initials(name: string) {
-  return (
-    name
-      .split(" ")
-      .map((n) => n[0])
-      .filter(Boolean)
-      .slice(0, 2)
-      .join("")
-      .toUpperCase() || "?"
-  );
-}
 
 function formatCurrency(amount: number | null): string {
   if (amount == null) return "—";
@@ -131,6 +120,13 @@ function HmoMemberProfilePage() {
   const member = members.find((m) => m.id === memberId);
   const principal = member?.principalMemberId
     ? members.find((m) => m.id === member.principalMemberId)
+    : undefined;
+  // Only a Principal carries an employeeId — matching it against the
+  // Directory is what lets this header show the same photo as everywhere
+  // else, instead of just initials.
+  const employees = useEmployees();
+  const memberEmployee = member?.employeeId
+    ? employees.find((e) => e.id === member.employeeId)
     : undefined;
 
   const { data: activityLogs } = useHmoMemberActivityLogs(memberId);
@@ -295,9 +291,10 @@ function HmoMemberProfilePage() {
       <Card>
         <CardContent className="flex flex-col gap-4 py-6 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-4">
-            <Avatar className="size-14">
-              <AvatarFallback className="text-lg">{initials(member.displayName)}</AvatarFallback>
-            </Avatar>
+            <EmployeeAvatar
+              employee={memberEmployee ?? { name: member.displayName }}
+              className="size-14"
+            />
             <div>
               <p className="text-lg font-semibold">{member.displayName}</p>
               <p className="text-sm text-muted-foreground">
