@@ -1,6 +1,6 @@
-import { Fragment } from "react";
+import { Fragment, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { Building2, Cake, CalendarClock, Globe2, ShieldAlert } from "lucide-react";
+import { Building2, Cake, CalendarClock, Globe2, Search, ShieldAlert } from "lucide-react";
 
 import { PageHeader } from "@/components/app-shell";
 import { EmployeeAvatar } from "@/components/employee-avatar";
@@ -9,6 +9,7 @@ import { MetricCard } from "@/components/metric-card";
 import { SavedFiltersIndicator } from "@/components/saved-filters-indicator";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -82,7 +83,15 @@ function BirthdaysPage() {
     setArrangement,
     status: saveStatus,
   } = useSavedMilestoneFilters("birthdays");
-  const allBirthdays = upcomingBirthdays(employees);
+  const [search, setSearch] = useState("");
+  const query = search.trim().toLowerCase();
+  const allBirthdays = upcomingBirthdays(employees).filter(
+    (e) =>
+      !query ||
+      [e.name, e.office, e.department, e.position].some((value) =>
+        value?.toLowerCase().includes(query),
+      ),
+  );
   const officeBirthdays = allBirthdays.filter(
     (e) => officeFilter === ALL_OFFICES || e.office === officeFilter,
   );
@@ -142,7 +151,17 @@ function BirthdaysPage() {
         title="Birthdays"
         description="Birthday calendar for active employees across all hubs."
         action={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative min-w-0 flex-[1_1_200px]">
+              <Search className="absolute left-3 top-2.5 size-4 text-muted-foreground" />
+              <Input
+                aria-label="Search birthdays"
+                placeholder="Search name, office, or department..."
+                className="pl-9"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+              />
+            </div>
             <Select value={officeFilter} onValueChange={(v) => setOfficeFilter(v as OfficeFilter)}>
               <SelectTrigger className="w-[160px]">
                 <SelectValue />
@@ -212,7 +231,9 @@ function BirthdaysPage() {
           <CardContent className="flex flex-col items-center gap-2 py-12 text-center">
             <Cake className="h-8 w-8 text-muted-foreground" />
             <p className="text-sm text-muted-foreground">
-              No birthdays match "{MILESTONE_TIME_FILTER_LABELS[timeFilter]}". Try a wider range.
+              {query
+                ? `No birthdays match "${search}".`
+                : `No birthdays match "${MILESTONE_TIME_FILTER_LABELS[timeFilter]}". Try a wider range.`}
             </p>
           </CardContent>
         </Card>
