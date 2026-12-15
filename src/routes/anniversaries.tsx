@@ -1,6 +1,6 @@
-import { Fragment } from "react";
+import { Fragment, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { Award, CalendarClock, ShieldAlert, Star, Trophy } from "lucide-react";
+import { Award, CalendarClock, Search, ShieldAlert, Star, Trophy } from "lucide-react";
 
 import { PageHeader } from "@/components/app-shell";
 import { EmployeeAvatar } from "@/components/employee-avatar";
@@ -9,6 +9,7 @@ import { MetricCard } from "@/components/metric-card";
 import { SavedFiltersIndicator } from "@/components/saved-filters-indicator";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -87,7 +88,15 @@ function AnniversariesPage() {
     setArrangement,
     status: saveStatus,
   } = useSavedMilestoneFilters("anniversaries");
-  const allMilestones = anniversaries(employees);
+  const [search, setSearch] = useState("");
+  const query = search.trim().toLowerCase();
+  const allMilestones = anniversaries(employees).filter(
+    (e) =>
+      !query ||
+      [e.name, e.office, e.department, e.position].some((value) =>
+        value?.toLowerCase().includes(query),
+      ),
+  );
   const officeMilestones = allMilestones.filter(
     (e) => officeFilter === ALL_OFFICES || e.office === officeFilter,
   );
@@ -147,7 +156,17 @@ function AnniversariesPage() {
         title="Anniversaries"
         description="Tenure milestones grouped by month for recognition planning."
         action={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative min-w-0 flex-[1_1_200px]">
+              <Search className="absolute left-3 top-2.5 size-4 text-muted-foreground" />
+              <Input
+                aria-label="Search anniversaries"
+                placeholder="Search name, office, or department..."
+                className="pl-9"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+              />
+            </div>
             <Select value={officeFilter} onValueChange={(v) => setOfficeFilter(v as OfficeFilter)}>
               <SelectTrigger className="w-[160px]">
                 <SelectValue />
@@ -227,8 +246,9 @@ function AnniversariesPage() {
           <CardContent className="flex flex-col items-center gap-2 py-12 text-center">
             <Award className="h-8 w-8 text-muted-foreground" />
             <p className="text-sm text-muted-foreground">
-              No anniversaries match "{MILESTONE_TIME_FILTER_LABELS[timeFilter]}". Try a wider
-              range.
+              {query
+                ? `No anniversaries match "${search}".`
+                : `No anniversaries match "${MILESTONE_TIME_FILTER_LABELS[timeFilter]}". Try a wider range.`}
             </p>
           </CardContent>
         </Card>
