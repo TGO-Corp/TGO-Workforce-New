@@ -19,6 +19,7 @@ const DATE_KEYS = new Set<keyof Employee>([
 const EXPORT_COLUMNS: { key: keyof Employee; label: string }[] = [
   { key: "id", label: "Employee ID" },
   { key: "name", label: "Full Name" },
+  { key: "preferredName", label: "Preferred Name / Nickname" },
   { key: "office", label: "Office" },
   { key: "department", label: "Department" },
   { key: "position", label: "Position" },
@@ -27,6 +28,12 @@ const EXPORT_COLUMNS: { key: keyof Employee; label: string }[] = [
   { key: "status", label: "Status" },
   { key: "exitDate", label: "Exit Date" },
   { key: "birthday", label: "Birthday" },
+  { key: "phone", label: "Phone Number" },
+  { key: "personalEmail", label: "Personal Email" },
+  { key: "address", label: "Residential Address" },
+  { key: "tgoEmail", label: "TGO Email Address" },
+  { key: "lmsEmail", label: "LMS Email Address" },
+  { key: "vonageExtension", label: "Vonage Extension" },
   { key: "sourceType", label: "Source" },
 ];
 
