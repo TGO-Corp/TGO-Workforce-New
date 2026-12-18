@@ -5,7 +5,8 @@ app/main.py."""
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from fastapi.responses import RedirectResponse
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -15,6 +16,7 @@ from app.models.employee import Employee, EmployeeStatus
 from app.schemas.api_access import PublicAward
 from app.schemas.employee import EmployeeRead
 from app.services.api_keys import require_api_key
+from app.services.employee_photo import InlinePhoto, resolve_photo
 
 router = APIRouter(prefix="/public/v1", tags=["public-api"])
 
@@ -59,6 +61,34 @@ async def get_employee(employee_id: str, db: Db) -> Employee:
     if employee is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Employee not found")
     return employee
+
+
+@router.get(
+    "/employees/{employee_id}/photo",
+    dependencies=[Depends(require_api_key("employees"))],
+    responses={
+        200: {"content": {"image/jpeg": {}}, "description": "The photo itself."},
+        307: {"description": "Redirect to the photo's web address."},
+        404: {"description": "No such employee, or they have no photo."},
+    },
+)
+async def get_employee_photo(employee_id: str, db: Db) -> Response:
+    employee = await db.get(Employee, employee_id)
+    if employee is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Employee not found")
+    photo = resolve_photo(employee.photo_url)
+    if photo is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="This employee has no photo")
+    if isinstance(photo, InlinePhoto):
+        return Response(
+            content=photo.content,
+            media_type=photo.media_type,
+            headers={
+                "Cache-Control": "private, max-age=300",
+                "X-Content-Type-Options": "nosniff",
+            },
+        )
+    return RedirectResponse(photo.url, status_code=status.HTTP_307_TEMPORARY_REDIRECT)
 
 
 @router.get(

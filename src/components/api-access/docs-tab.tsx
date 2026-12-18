@@ -11,6 +11,7 @@ import {
   STATUS_MEANINGS,
   curlExample,
   fetchExample,
+  photoCurlExample,
   publicApiBase,
 } from "@/lib/api-docs";
 
@@ -121,6 +122,8 @@ export function DocsTab() {
           <CardContent className="space-y-3">
             <CodeBlock code={curlExample(base)} />
             <CodeBlock code={fetchExample(base)} />
+            <p className="text-sm text-muted-foreground">Save an employee's photo:</p>
+            <CodeBlock code={photoCurlExample(base)} />
           </CardContent>
         </Card>
         <Card>

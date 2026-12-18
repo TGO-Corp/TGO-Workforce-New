@@ -9,6 +9,7 @@ import {
   SAMPLE_EMPLOYEE,
   curlExample,
   fetchExample,
+  photoCurlExample,
   publicApiBase,
 } from "@/lib/api-docs";
 
@@ -81,6 +82,8 @@ export async function downloadApiGuide(): Promise<void> {
           ...code(curlExample(base)),
           new Paragraph({ text: "" }),
           ...code(fetchExample(base)),
+          body("Save an employee's photo (-L follows the redirect for photos saved as links):"),
+          ...code(photoCurlExample(base)),
           body("A single employee looks like this:"),
           ...code(SAMPLE_EMPLOYEE),
 

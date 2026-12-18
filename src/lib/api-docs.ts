@@ -36,6 +36,14 @@ export const API_ENDPOINTS: ApiEndpointDoc[] = [
   },
   {
     method: "GET",
+    path: "/employees/{id}/photo",
+    scope: "employees",
+    summary:
+      "The employee's photo as an image file (JPEG, PNG, GIF or WebP). A photo saved as a web link redirects (307) to that link instead. 404 when they have no photo.",
+    params: [],
+  },
+  {
+    method: "GET",
     path: "/awards",
     scope: "awards",
     summary: "List recognition awards, newest first.",
@@ -99,7 +107,7 @@ export const EMPLOYEE_FIELDS: ApiFieldGroup[] = [
         name: "photo_url",
         type: "string | null",
         description:
-          "Employee photo: a web link, or the image itself as a data: URL when it was uploaded.",
+          "Employee photo: a web link, or the image itself as a data: URL when it was uploaded. Use GET /employees/{id}/photo to get it as an image file.",
       },
     ],
   },
@@ -159,6 +167,10 @@ export const EMPLOYEE_FIELDS: ApiFieldGroup[] = [
     ],
   },
 ];
+
+export function photoCurlExample(base: string, key = "YOUR_API_KEY"): string {
+  return `curl -L "${base}/employees/TGO-1001/photo" \\\n  -H "Authorization: Bearer ${key}" \\\n  -o TGO-1001.jpg`;
+}
 
 export const SAMPLE_EMPLOYEE = `{
   "id": "TGO-1001",
