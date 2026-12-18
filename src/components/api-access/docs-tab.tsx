@@ -6,6 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { CodeBlock, CopyButton } from "@/components/api-access/shared";
 import {
   API_ENDPOINTS,
+  EMPLOYEE_FIELDS,
   SAMPLE_EMPLOYEE,
   STATUS_MEANINGS,
   curlExample,
@@ -80,6 +81,32 @@ export function DocsTab() {
                   ))}
                 </dl>
               )}
+            </div>
+          ))}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Employee fields</CardTitle>
+          <CardDescription>
+            Every employee record includes all of these. Fields marked null are empty when not
+            filled in.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-5">
+          {EMPLOYEE_FIELDS.map((group) => (
+            <div key={group.title} className="space-y-2">
+              <p className="text-sm font-medium">{group.title}</p>
+              <dl className="grid gap-x-4 gap-y-1.5 text-sm sm:grid-cols-[16rem_7rem_1fr]">
+                {group.fields.map((field) => (
+                  <div key={field.name} className="contents">
+                    <dt className="break-all font-mono text-xs">{field.name}</dt>
+                    <dd className="font-mono text-xs text-muted-foreground">{field.type}</dd>
+                    <dd className="mb-1.5 text-muted-foreground sm:mb-0">{field.description}</dd>
+                  </div>
+                ))}
+              </dl>
             </div>
           ))}
         </CardContent>

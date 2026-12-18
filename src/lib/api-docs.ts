@@ -77,15 +77,118 @@ export function fetchExample(base: string, key = "YOUR_API_KEY"): string {
   ].join("\n");
 }
 
+export type ApiFieldGroup = {
+  title: string;
+  fields: { name: string; type: string; description: string }[];
+};
+
+/** Every field on an employee record, grouped like the Edit Employee form.
+ * Mirrors backend/app/schemas/employee.py's EmployeeRead. */
+export const EMPLOYEE_FIELDS: ApiFieldGroup[] = [
+  {
+    title: "Personal information",
+    fields: [
+      { name: "id", type: "string", description: "Employee ID, e.g. TGO-1001." },
+      { name: "name", type: "string", description: "Full name." },
+      { name: "preferred_name", type: "string | null", description: "Preferred name or nickname." },
+      { name: "phone", type: "string | null", description: "Phone number." },
+      { name: "personal_email", type: "string | null", description: "Personal email address." },
+      { name: "birthday", type: "date | null", description: "Birthday (YYYY-MM-DD)." },
+      { name: "address", type: "string | null", description: "Residential address." },
+      {
+        name: "photo_url",
+        type: "string | null",
+        description:
+          "Employee photo: a web link, or the image itself as a data: URL when it was uploaded.",
+      },
+    ],
+  },
+  {
+    title: "Employment",
+    fields: [
+      { name: "office", type: "string", description: "PH Eastwood or CO Medellin." },
+      { name: "department", type: "string", description: "Department." },
+      { name: "position", type: "string", description: "Job title." },
+      { name: "level", type: "string", description: "Career level; empty when not set." },
+      { name: "employment_type", type: "string | null", description: "e.g. Full-time, Contract." },
+      { name: "work_arrangement", type: "string | null", description: "Onsite, Remote or Hybrid." },
+      { name: "supervisor", type: "string | null", description: "Supervisor's name." },
+      { name: "job_offer_date", type: "date | null", description: "Date the job offer was made." },
+      { name: "start_date", type: "date", description: "First day of work." },
+      { name: "status", type: "string", description: "Active, Resigned or Terminated." },
+      { name: "source_type", type: "string | null", description: "How the hire was sourced." },
+    ],
+  },
+  {
+    title: "Company accounts",
+    fields: [
+      { name: "tgo_email", type: "string | null", description: "TGO work email address." },
+      { name: "lms_email", type: "string | null", description: "LMS email address, if any." },
+      { name: "vonage_extension", type: "string | null", description: "Vonage phone extension." },
+    ],
+  },
+  {
+    title: "Emergency contact",
+    fields: [
+      { name: "emergency_contact_name", type: "string | null", description: "Contact's name." },
+      {
+        name: "emergency_contact_relationship",
+        type: "string | null",
+        description: "Relationship to the employee.",
+      },
+      { name: "emergency_contact_number", type: "string | null", description: "Contact's number." },
+    ],
+  },
+  {
+    title: "Offboarding",
+    fields: [
+      { name: "exit_date", type: "date | null", description: "Last day, once they have left." },
+      {
+        name: "reason_for_separation",
+        type: "string | null",
+        description: "Why they left.",
+      },
+      { name: "hr_remarks", type: "string | null", description: "HR notes on the exit." },
+    ],
+  },
+  {
+    title: "Record",
+    fields: [
+      { name: "created_at", type: "datetime", description: "When the record was added." },
+      { name: "updated_at", type: "datetime", description: "When the record last changed." },
+    ],
+  },
+];
+
 export const SAMPLE_EMPLOYEE = `{
   "id": "TGO-1001",
   "name": "Juan Dela Cruz",
+  "preferred_name": "Juan",
+  "phone": "09171234567",
+  "personal_email": "juan.delacruz@example.com",
+  "birthday": "1994-06-12",
+  "address": "123 Sample St, Quezon City",
+  "photo_url": "https://example.com/photos/tgo-1001.jpg",
   "office": "PH Eastwood",
   "department": "Operations",
   "position": "Team Lead",
   "level": "L3",
+  "employment_type": "Full-time",
+  "work_arrangement": "Onsite",
+  "supervisor": "Maria Santos",
+  "job_offer_date": "2023-01-15",
   "start_date": "2023-02-01",
   "status": "Active",
+  "source_type": "Referral",
+  "tgo_email": "juan.delacruz@tgocorp.com",
+  "lms_email": null,
+  "vonage_extension": "1204",
+  "emergency_contact_name": "Ana Dela Cruz",
+  "emergency_contact_relationship": "Spouse",
+  "emergency_contact_number": "09179876543",
   "exit_date": null,
-  "birthday": "1994-06-12"
+  "reason_for_separation": null,
+  "hr_remarks": null,
+  "created_at": "2023-01-15T09:30:00Z",
+  "updated_at": "2026-12-10T14:05:00Z"
 }`;

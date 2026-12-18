@@ -4,6 +4,7 @@
 
 import {
   API_ENDPOINTS,
+  EMPLOYEE_FIELDS,
   STATUS_MEANINGS,
   SAMPLE_EMPLOYEE,
   curlExample,
@@ -56,6 +57,24 @@ export async function downloadApiGuide(): Promise<void> {
             heading(`${endpoint.method} ${endpoint.path}`, HeadingLevel.HEADING_2),
             body(`${endpoint.summary} Needs a key with the "${endpoint.scope}" dataset.`),
             ...endpoint.params.map((p) => bullet(`${p.name}: ${p.description}`)),
+          ]),
+
+          heading("Employee fields", HeadingLevel.HEADING_1),
+          body(
+            "Every employee record includes all of these. Fields typed with null are empty when not filled in.",
+          ),
+          ...EMPLOYEE_FIELDS.flatMap((group) => [
+            heading(group.title, HeadingLevel.HEADING_2),
+            ...group.fields.map(
+              (f) =>
+                new Paragraph({
+                  bullet: { level: 0 },
+                  children: [
+                    new TextRun({ text: f.name, font: "Consolas", size: 20 }),
+                    new TextRun({ text: ` (${f.type}): ${f.description}` }),
+                  ],
+                }),
+            ),
           ]),
 
           heading("Example", HeadingLevel.HEADING_1),
