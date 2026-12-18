@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 
 import { PageHeader } from "@/components/app-shell";
+import { EmployeeAvatar } from "@/components/employee-avatar";
 import { TableStateRow } from "@/components/table-state-row";
 import { canViewNewHires } from "@/lib/permissions";
 import { ROLE_LABELS } from "@/lib/roles";
@@ -30,8 +31,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useEmployees } from "@/data/employee-store";
+import type { Employee } from "@/data/employees";
 import { usePortalNewHires } from "@/data/new-hire-portal-store";
-import type { PortalNewHireStatus } from "@/data/new-hire-portal-api";
+import type { PortalNewHire, PortalNewHireStatus } from "@/data/new-hire-portal-api";
 
 export const Route = createFileRoute("/new-hires")({
   head: () => ({
@@ -111,6 +114,24 @@ function NewHiresPage() {
 function NewHiresContent() {
   const { data, isLoading, isError, error, refetch } = usePortalNewHires();
   const hires = useMemo(() => data ?? [], [data]);
+
+  // The portal feed has no photos, so borrow the matching Directory record's
+  // (by company ID, then email).
+  const employees = useEmployees();
+  const employeeLookup = useMemo(() => {
+    const byId = new Map<string, Employee>();
+    const byEmail = new Map<string, Employee>();
+    for (const e of employees) {
+      byId.set(e.id.toLowerCase(), e);
+      for (const email of [e.tgoEmail, e.personalEmail]) {
+        if (email) byEmail.set(email.trim().toLowerCase(), e);
+      }
+    }
+    return { byId, byEmail };
+  }, [employees]);
+  const avatarFor = (h: PortalNewHire): Pick<Employee, "name" | "photoUrl"> =>
+    (h.companyId && employeeLookup.byId.get(h.companyId.trim().toLowerCase())) ||
+    (h.email && employeeLookup.byEmail.get(h.email.trim().toLowerCase())) || { name: h.name };
 
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -285,10 +306,15 @@ function NewHiresContent() {
                     {h.companyId ?? <span className="italic text-muted-foreground/60">—</span>}
                   </TableCell>
                   <TableCell className="font-medium whitespace-nowrap">
-                    <div>{h.name}</div>
-                    <div className="text-xs text-muted-foreground">
-                      {h.email}
-                      {h.phone ? ` · ${h.phone}` : ""}
+                    <div className="flex items-center gap-3">
+                      <EmployeeAvatar employee={avatarFor(h)} className="size-8" />
+                      <div>
+                        <div>{h.name}</div>
+                        <div className="text-xs text-muted-foreground">
+                          {h.email}
+                          {h.phone ? ` · ${h.phone}` : ""}
+                        </div>
+                      </div>
                     </div>
                   </TableCell>
                   <TableCell className="whitespace-nowrap">{h.position}</TableCell>
