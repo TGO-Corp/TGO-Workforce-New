@@ -153,12 +153,19 @@ export function isInTraining(employee: Employee): boolean {
   return employee.status === "Active" && tenureDays(employee.startDate) <= TRAINING_PERIOD_DAYS;
 }
 
-export function tenure(startDate: string, exitDate?: string) {
+/** Whole calendar months between start and (exit or today) — the source of
+ * truth for the Anniversaries page's tenure badge/filter and for `tenure()`
+ * below. */
+export function tenureMonths(startDate: string, exitDate?: string) {
   const start = parseCalendarDate(startDate);
   const end = exitDate ? parseCalendarDate(exitDate) : new Date();
   let months = (end.getFullYear() - start.getFullYear()) * 12 + (end.getMonth() - start.getMonth());
   if (end.getDate() < start.getDate()) months -= 1;
-  months = Math.max(months, 0);
+  return Math.max(months, 0);
+}
+
+export function tenure(startDate: string, exitDate?: string) {
+  const months = tenureMonths(startDate, exitDate);
   const y = Math.floor(months / 12);
   const m = months % 12;
   // Under a month, "0y 0m" reads as broken rather than "brand new" — fall
@@ -176,6 +183,17 @@ export function tenure(startDate: string, exitDate?: string) {
  * way. */
 export function formatYears(years: number): string {
   return `${years} yr${years < 2 ? "" : "s"}`;
+}
+
+/** Years + months breakdown of a `tenureMonths()` count, e.g. "2 yrs 3 mos",
+ * "3 mos", or "1 yr" — used where "0 yrs" for anyone under a year would hide
+ * how long they've actually been here (the Anniversaries page badge). */
+export function formatTenure(months: number): string {
+  const y = Math.floor(months / 12);
+  const m = months % 12;
+  if (y === 0) return m === 0 ? "New" : `${m} mo${m === 1 ? "" : "s"}`;
+  if (m === 0) return `${y} yr${y === 1 ? "" : "s"}`;
+  return `${y} yr${y === 1 ? "" : "s"} ${m} mo${m === 1 ? "" : "s"}`;
 }
 
 export function formatDate(iso?: string) {
@@ -278,6 +296,7 @@ export function anniversaries(employees: Employee[]) {
           day: d.getDate(),
           monthName: MONTH_NAMES[d.getMonth()]!,
           years: Math.max(years, 0),
+          tenureMonths: tenureMonths(e.startDate, e.exitDate),
         },
       ];
     })

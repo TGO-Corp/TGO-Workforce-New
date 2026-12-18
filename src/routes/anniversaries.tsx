@@ -20,6 +20,7 @@ import {
 import {
   anniversaries,
   formatDate,
+  formatTenure,
   formatYears,
   arrangedMonths,
   MONTH_ARRANGEMENT_LABELS,
@@ -44,6 +45,29 @@ const TIME_FILTERS: MilestoneTimeFilter[] = [
   "last-30",
   "next-30",
 ];
+
+// Exact-months options (1–11) so someone can pull up everyone at e.g. their
+// 3- or 4-month mark, plus yearly buckets for anyone past their first year.
+const ALL_TENURES = "all";
+const FIVE_PLUS_YEARS = "60";
+const TENURE_FILTERS: { value: string; label: string }[] = [
+  { value: ALL_TENURES, label: "All tenures" },
+  ...Array.from({ length: 11 }, (_, i) => {
+    const m = i + 1;
+    return { value: String(m), label: `${m} month${m === 1 ? "" : "s"}` };
+  }),
+  { value: "12", label: "1 year" },
+  { value: "24", label: "2 years" },
+  { value: "36", label: "3 years" },
+  { value: "48", label: "4 years" },
+  { value: FIVE_PLUS_YEARS, label: "5+ years" },
+];
+
+function matchesTenureFilter(months: number, filter: string): boolean {
+  if (filter === ALL_TENURES) return true;
+  if (filter === FIVE_PLUS_YEARS) return months >= 60;
+  return months === Number(filter);
+}
 
 // Sentinel Select value for "every office" — Radix Select can't take an
 // empty string as an item value.
@@ -89,6 +113,7 @@ function AnniversariesPage() {
     status: saveStatus,
   } = useSavedMilestoneFilters("anniversaries");
   const [search, setSearch] = useState("");
+  const [tenureFilter, setTenureFilter] = useState(ALL_TENURES);
   const query = search.trim().toLowerCase();
   const allMilestones = anniversaries(employees).filter(
     (e) =>
@@ -106,7 +131,8 @@ function AnniversariesPage() {
   const visibleMonths = new Set(arranged.map((m) => m.monthIndex));
   const list = officeMilestones
     .filter((e) => matchesMilestoneTimeFilter(e.monthIndex, e.day, timeFilter))
-    .filter((e) => visibleMonths.has(e.monthIndex));
+    .filter((e) => visibleMonths.has(e.monthIndex))
+    .filter((e) => matchesTenureFilter(e.tenureMonths, tenureFilter));
   const monthGroups = arranged.filter((m) => list.some((e) => e.monthIndex === m.monthIndex));
   const months = monthGroups.map((m) => list.find((e) => e.monthIndex === m.monthIndex)!.monthName);
   const currentMonthName = new Date().toLocaleString("en-US", { month: "long" });
@@ -210,6 +236,18 @@ function AnniversariesPage() {
                 ))}
               </SelectContent>
             </Select>
+            <Select value={tenureFilter} onValueChange={setTenureFilter}>
+              <SelectTrigger className="w-[160px]" aria-label="Filter by tenure">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {TENURE_FILTERS.map((t) => (
+                  <SelectItem key={t.value} value={t.value}>
+                    {t.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
             <SavedFiltersIndicator status={saveStatus} />
           </div>
         }
@@ -248,7 +286,9 @@ function AnniversariesPage() {
             <p className="text-sm text-muted-foreground">
               {query
                 ? `No anniversaries match "${search}".`
-                : `No anniversaries match "${MILESTONE_TIME_FILTER_LABELS[timeFilter]}". Try a wider range.`}
+                : tenureFilter !== ALL_TENURES
+                  ? "No one matches that tenure filter."
+                  : `No anniversaries match "${MILESTONE_TIME_FILTER_LABELS[timeFilter]}". Try a wider range.`}
             </p>
           </CardContent>
         </Card>
@@ -287,7 +327,7 @@ function AnniversariesPage() {
                             · {e.office}
                           </p>
                         </div>
-                        <Badge variant="secondary">{formatYears(e.years)}</Badge>
+                        <Badge variant="secondary">{formatTenure(e.tenureMonths)}</Badge>
                       </div>
                     ))}
                 </CardContent>

@@ -31,6 +31,7 @@ import {
 import { EmployeeAvatar } from "@/components/employee-avatar";
 import { LoadingPulse } from "@/components/loading-pulse";
 import { useEmployees } from "@/data/employee-store";
+import { openEmployeeProfile } from "@/lib/employee-profile-modal";
 import { canViewEmployees } from "@/lib/permissions";
 import { useCurrentAccount } from "@/lib/session";
 import { cn } from "@/lib/utils";
@@ -133,7 +134,7 @@ export function HeaderSearch() {
   }
 
   function goToEmployee(employeeId: string) {
-    navigate({ to: "/directory/$employeeId", params: { employeeId } });
+    openEmployeeProfile(employeeId);
     setOpen(false);
     setQuery("");
     inputRef.current?.blur();

@@ -13,10 +13,24 @@
 // and the page is clamped if the list shrinks (e.g. after a delete) so it can
 // never point past the last page.
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 export const ALL_FILTER = "all";
 export const PAGE_SIZES = [10, 25, 50] as const;
+
+// Remembers each list's search/filters/page/pageSize across unmounts, keyed
+// by `storageKey` — so navigating from a row to its own detail page (and
+// back, which remounts the list fresh) restores exactly where you left off
+// instead of resetting to page 1. Plain in-memory (not sessionStorage): it
+// only needs to survive within this SPA session, same lifetime as the data
+// itself.
+type CachedListState = {
+  search: string;
+  filterValues: Record<string, string>;
+  page: number;
+  pageSize: number;
+};
+const stateCache = new Map<string, CachedListState>();
 
 export type FilterDef<T> = {
   key: string;
@@ -31,6 +45,10 @@ export type ListConfig<T> = {
   searchFields: (item: T) => (string | null | undefined)[];
   filters?: FilterDef<T>[];
   defaultPageSize?: number;
+  /** Unique key to remember this list's search/filters/page across a
+   * navigate-away-and-back (see `stateCache` above). Omit for a list that
+   * doesn't need it. */
+  storageKey?: string;
 };
 
 export type ListControls<T> = {
@@ -66,10 +84,21 @@ export function uniqueOptions(values: (string | null | undefined)[]): string[] {
 }
 
 export function useListControls<T>(items: readonly T[], config: ListConfig<T>): ListControls<T> {
-  const [search, setSearchState] = useState("");
-  const [filterValues, setFilterValues] = useState<Record<string, string>>({});
-  const [page, setPageState] = useState(1);
-  const [pageSize, setPageSizeState] = useState(config.defaultPageSize ?? PAGE_SIZES[0]);
+  const cached = config.storageKey ? stateCache.get(config.storageKey) : undefined;
+  const [search, setSearchState] = useState(cached?.search ?? "");
+  const [filterValues, setFilterValues] = useState<Record<string, string>>(
+    cached?.filterValues ?? {},
+  );
+  const [page, setPageState] = useState(cached?.page ?? 1);
+  const [pageSize, setPageSizeState] = useState(
+    cached?.pageSize ?? config.defaultPageSize ?? PAGE_SIZES[0],
+  );
+
+  const { storageKey } = config;
+  useEffect(() => {
+    if (!storageKey) return;
+    stateCache.set(storageKey, { search, filterValues, page, pageSize });
+  }, [storageKey, search, filterValues, page, pageSize]);
 
   const filterDefs = config.filters ?? [];
   const query = search.trim().toLowerCase();

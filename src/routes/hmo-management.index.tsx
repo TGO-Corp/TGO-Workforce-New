@@ -5,7 +5,7 @@
 // prototype. Design rule carried everywhere here, per the SOP: Enrollment
 // Status (where in the workflow) and Member Status (whether usable right
 // now) are two independent fields, never conflated.
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   AlertCircle,
@@ -195,6 +195,11 @@ function formatDate(dateIso: string | null): string {
   });
 }
 
+// Remembers which tab was active across a navigate-to-member-and-back, same
+// reasoning as use-list-controls.ts's storageKey — otherwise returning from
+// a member's detail page always dumps you back on "Overview".
+let lastActiveTab = "overview";
+
 function HmoManagementPage() {
   const { data: account, isLoading: accountLoading } = useCurrentAccount();
   const canView = canViewBenefits(account?.permissions);
@@ -271,6 +276,7 @@ function HmoManagementPage() {
   const billingRows = useMemo(() => [...billingPeriods].reverse(), [billingPeriods]);
 
   const membersControls = useListControls(members, {
+    storageKey: "hmo-members",
     searchFields: (m) => [m.displayName, m.department, m.hmoCardNumber, m.rank],
     filters: [
       { key: "type", label: "types", options: HMO_MEMBER_TYPES, get: (m) => m.memberType },
@@ -304,6 +310,7 @@ function HmoManagementPage() {
   const filteredMembers = membersControls.filtered;
 
   const queueControls = useListControls(enrollmentQueue, {
+    storageKey: "hmo-queue",
     searchFields: (m) => [m.displayName, m.department],
     filters: [
       {
@@ -328,6 +335,7 @@ function HmoManagementPage() {
   });
 
   const dependentsControls = useListControls(dependents, {
+    storageKey: "hmo-dependents",
     searchFields: (d) => [d.displayName, d.relationshipToPrincipal, principalNameOf(d)],
     filters: [
       {
@@ -352,6 +360,7 @@ function HmoManagementPage() {
   });
 
   const cardsControls = useListControls(members, {
+    storageKey: "hmo-cards",
     searchFields: (m) => [m.displayName, m.hmoCardNumber],
     filters: [
       {
@@ -376,6 +385,7 @@ function HmoManagementPage() {
   });
 
   const requestsControls = useListControls(requests, {
+    storageKey: "hmo-requests",
     searchFields: (r) => [memberById.get(r.memberId)?.displayName, r.requestType, r.notes],
     filters: [
       {
@@ -394,6 +404,7 @@ function HmoManagementPage() {
   });
 
   const billingControls = useListControls(billingRows, {
+    storageKey: "hmo-billing",
     searchFields: (b) => [monthLabel(b.month), b.notes],
     filters: [
       {
@@ -493,7 +504,10 @@ function HmoManagementPage() {
     return items;
   }, [members, becomingEligible, pendingManagerEvaluation, physicalCardsPending]);
 
-  const [activeTab, setActiveTab] = useState("overview");
+  const [activeTab, setActiveTab] = useState(lastActiveTab);
+  useEffect(() => {
+    lastActiveTab = activeTab;
+  }, [activeTab]);
   const [exportingMembers, setExportingMembers] = useState(false);
 
   async function handleExportMembers(format: "csv" | "pdf") {
