@@ -45,6 +45,7 @@ import {
   type EmployeeStatus,
 } from "@/data/employees";
 import { canViewAge, canViewAwards, canViewEmployees, canViewMilestones } from "@/lib/permissions";
+import { openPhotoLightbox } from "@/lib/photo-lightbox";
 import { useCurrentAccount } from "@/lib/session";
 
 export const Route = createFileRoute("/directory/$employeeId")({
@@ -174,10 +175,21 @@ function EmployeeProfilePage() {
       <Card>
         <CardContent className="flex flex-col gap-4 py-6 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex min-w-0 items-center gap-4">
-            <Avatar className="size-16 shrink-0">
-              {employee.photoUrl && <AvatarImage src={employee.photoUrl} alt={employee.name} />}
-              <AvatarFallback className="text-lg">{initials(employee.name)}</AvatarFallback>
-            </Avatar>
+            <button
+              type="button"
+              disabled={!employee.photoUrl}
+              aria-label={`View ${employee.name}'s photo`}
+              className="shrink-0 rounded-full enabled:cursor-zoom-in enabled:hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              onClick={() =>
+                employee.photoUrl &&
+                openPhotoLightbox({ src: employee.photoUrl, name: employee.name })
+              }
+            >
+              <Avatar className="size-16">
+                {employee.photoUrl && <AvatarImage src={employee.photoUrl} alt={employee.name} />}
+                <AvatarFallback className="text-lg">{initials(employee.name)}</AvatarFallback>
+              </Avatar>
+            </button>
             <div className="min-w-0">
               <p className="truncate text-lg font-semibold">{employee.name}</p>
               <p className="truncate text-sm text-muted-foreground">

@@ -1,11 +1,10 @@
 // Quick-info preview shown when hovering an employee's name in the
 // Employee Directory table — mirrors @/components/user-hover-card's own
-// account version. The full profile opens in a modal on click (see
-// @/components/employee-profile-modal), so this is just the HoverCard
-// wrapper around whatever trigger (usually EmployeeNameLink's button) is
-// passed as children — partial details only (name, position, office,
-// status, tenure), not the full employment/anniversary/awards breakdown
-// the modal shows.
+// account version. The full profile lives at its own route
+// (/directory/$employeeId), not a dialog, so this is just the HoverCard
+// wrapper around whatever trigger (a Link, usually) is passed as children —
+// partial details only (name, position, office, status, tenure), not the
+// full employment/anniversary/awards breakdown that page shows.
 import { type ReactNode } from "react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";

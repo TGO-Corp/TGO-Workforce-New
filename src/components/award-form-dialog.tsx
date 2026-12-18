@@ -273,7 +273,7 @@ export function AwardFormDialog({
                                 employeeId === e.id ? "opacity-100" : "opacity-0",
                               )}
                             />
-                            <EmployeeAvatar employee={e} />
+                            <EmployeeAvatar employee={e} zoomable={false} />
                             <div className="min-w-0">
                               <p className="truncate">{e.name}</p>
                               <p className="truncate text-xs text-muted-foreground">

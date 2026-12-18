@@ -31,7 +31,6 @@ import {
 import { EmployeeAvatar } from "@/components/employee-avatar";
 import { LoadingPulse } from "@/components/loading-pulse";
 import { useEmployees } from "@/data/employee-store";
-import { openEmployeeProfile } from "@/lib/employee-profile-modal";
 import { canViewEmployees } from "@/lib/permissions";
 import { useCurrentAccount } from "@/lib/session";
 import { cn } from "@/lib/utils";
@@ -134,7 +133,7 @@ export function HeaderSearch() {
   }
 
   function goToEmployee(employeeId: string) {
-    openEmployeeProfile(employeeId);
+    navigate({ to: "/directory/$employeeId", params: { employeeId } });
     setOpen(false);
     setQuery("");
     inputRef.current?.blur();
@@ -206,7 +205,7 @@ export function HeaderSearch() {
                         value={employee.name}
                         onSelect={() => goToEmployee(employee.id)}
                       >
-                        <EmployeeAvatar employee={employee} className="size-5" />
+                        <EmployeeAvatar employee={employee} className="size-5" zoomable={false} />
                         {employee.name}
                         <span className="ml-auto truncate text-xs text-muted-foreground">
                           {employee.position || employee.office}

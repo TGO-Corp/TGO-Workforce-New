@@ -5,9 +5,9 @@ import { ChevronDown, FlaskConical, LogOut, User, ShieldCheck } from "lucide-rea
 import { toast } from "sonner";
 
 import { AppSidebar } from "@/components/app-sidebar";
-import { EmployeeProfileModal } from "@/components/employee-profile-modal";
 import { HeaderSearch } from "@/components/header-search";
 import { INTRO_SESSION_KEY, IntroGate } from "@/components/intro-overlay";
+import { PhotoLightbox } from "@/components/photo-lightbox";
 import { RoleSwitchOverlay } from "@/components/role-switch-overlay";
 import { reportPresence } from "@/data/session-api";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
@@ -158,7 +158,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <SidebarProvider>
         <RoleSwitchOverlay />
         <TimezoneSwitchOverlay />
-        <EmployeeProfileModal />
+        <PhotoLightbox />
         <div className="flex min-h-screen w-full bg-background">
           <AppSidebar />
           <div className="flex min-w-0 flex-1 flex-col">

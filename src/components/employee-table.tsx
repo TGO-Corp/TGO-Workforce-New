@@ -91,6 +91,19 @@ const PAGE_SIZE = 8;
 // filter for the employees who still need one set by hand.
 const UNSET_LEVEL = "No level yet";
 
+// Opening someone's profile navigates away and unmounts this table, so keep
+// the search/filters/sort/page here to restore them on the way back.
+type TableView = {
+  query: string;
+  office: string[];
+  status: string[];
+  department: string[];
+  level: string[];
+  sort: { key: SortKey; dir: "asc" | "desc" };
+  page: number;
+};
+let savedView: TableView | undefined;
+
 export function EmployeeTable() {
   const employees = useEmployees();
   const bulkDeleteMutation = useBulkDeleteEmployees();
@@ -114,19 +127,22 @@ export function EmployeeTable() {
   // nicety caveat as canManage: the PATCH it drives still only requires
   // employees.manage server-side, which every Super Admin already has.
   const isSuperAdmin = isSuperAdminRole(getEffectiveRole(account));
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(savedView?.query ?? "");
   // Empty array = no filter applied (matches every value) — see
   // MultiSelectFilter's doc comment. Multiple values can be checked at once
   // (e.g. Active + Terminated together), unlike the old single-choice Select.
-  const [office, setOffice] = useState<string[]>([]);
-  const [status, setStatus] = useState<string[]>([]);
-  const [department, setDepartment] = useState<string[]>([]);
-  const [level, setLevel] = useState<string[]>([]);
-  const [sort, setSort] = useState<{ key: SortKey; dir: "asc" | "desc" }>({
-    key: "name",
-    dir: "asc",
-  });
-  const [page, setPage] = useState(1);
+  const [office, setOffice] = useState<string[]>(savedView?.office ?? []);
+  const [status, setStatus] = useState<string[]>(savedView?.status ?? []);
+  const [department, setDepartment] = useState<string[]>(savedView?.department ?? []);
+  const [level, setLevel] = useState<string[]>(savedView?.level ?? []);
+  const [sort, setSort] = useState<{ key: SortKey; dir: "asc" | "desc" }>(
+    savedView?.sort ?? { key: "name", dir: "asc" },
+  );
+  const [page, setPage] = useState(savedView?.page ?? 1);
+
+  useEffect(() => {
+    savedView = { query, office, status, department, level, sort, page };
+  }, [query, office, status, department, level, sort, page]);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [confirmingBulkDelete, setConfirmingBulkDelete] = useState(false);
   const [bulkDeletePassword, setBulkDeletePassword] = useState("");
